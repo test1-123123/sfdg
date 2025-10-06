@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YEONHWA // 凶夢庭園</title>
+  <meta name="description" content="private shrine of yeonhwa" />
+  <style>
+    /* ====== GLOBAL ====== */
+    :root{
+      --bg:#040206;
+      --fg:#e9e5ff;
+      --ink:#d9003a; /* blood */
+      --accent:#9f79ff; /* eerie violet */
+      --acid:#42ffb3; /* toxic green */
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: ui-monospace, "MS PGothic", "Osaka", monospace;
+      color:var(--fg); background:var(--bg) url('assets/tile_skull.gif') repeat fixed;
+      cursor:url('assets/cursor_dagger.png') 4 2, crosshair; /* replace with your PNG */
+      image-rendering: pixelated;
+      overflow-x:hidden;
+    }
+    a{color:var(--acid); text-decoration:none}
+    a:hover{text-decoration:underline; filter:hue-rotate(20deg)}
+
+    /* ====== SPLASH / CONTENT SWITCH ====== */
+    #splash, #site{min-height:100vh;}
+    #splash{display:flex; align-items:center; justify-content:center; flex-direction:column; gap:20px; text-align:center; background:radial-gradient(1200px 600px at 50% 30%, rgba(255,0,98,.2), transparent 60%)}
+    .warning{border:2px dashed var(--ink); padding:14px 18px; background:rgba(217,0,58,.08); text-shadow:0 0 6px rgba(217,0,58,.6)}
+    .enter{display:inline-block; padding:10px 18px; border:1px solid var(--fg); border-radius:6px; letter-spacing:.08em}
+    .enter:hover{background:rgba(255,255,255,.06)}
+
+    /* ====== LAYOUT ====== */
+    .wrapper{display:grid; grid-template-columns: 220px 1fr; gap:16px; max-width:1100px; margin:0 auto; padding:18px;}
+    .panel{border:1px solid rgba(255,255,255,.2); background:rgba(5,2,15,.6); backdrop-filter: blur(4px); box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
+
+    /* ====== SIDEBAR ====== */
+    aside{position:sticky; top:10px; align-self:start; padding:14px}
+    .pfp{display:block; width:100%; height:160px; object-fit:cover; image-rendering:auto; border:1px solid rgba(255,255,255,.2)}
+    .nav{margin:10px 0; display:grid; gap:8px}
+    .nav a{display:block; padding:8px 10px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.02)}
+    .nav a:hover{background:rgba(255,255,255,.08)}
+    .status{font-size:12px; color:#c9c6ff}
+
+    /* ====== HEADER TICKER ====== */
+    .ticker{white-space:nowrap; overflow:hidden; border-block:1px dashed rgba(255,255,255,.2); padding:6px 0;}
+    .ticker span{display:inline-block; padding-left:100%; animation:ticker 24s linear infinite}
+    @keyframes ticker{ to{ transform: translateX(-100%);} }
+
+    /* ====== CONTENT BLOCKS ====== */
+    .previewer{margin-top:8px}
+    .drop{border:1.5px dashed rgba(255,255,255,.35); padding:14px; text-align:center; background:rgba(255,255,255,.02)}
+    .drop.drag{background:rgba(66,255,179,.06); border-color: var(--acid)}
+    .thumbs{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-top:10px}
+    .thumb{position:relative; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.03); padding:6px}
+    .thumb img{width:100%; height:120px; object-fit:cover}
+    .thumb .cap{font-size:11px; opacity:.85; margin-top:4px; word-break:break-all}
+    .stat{font-size:12px; display:inline-block; padding:2px 6px; border:1px solid rgba(255,255,255,.3); margin-right:6px}
+    .ok{color:#42ffb3}
+    .no{color:#ff6b8a}
+
+    /* ====== FOOTER ====== */
+    main{padding:14px 16px 60px}
+    h1,h2{font-weight:900; text-transform:uppercase; letter-spacing:.12em}
+    h1{font-size:22px; color:var(--accent)}
+    h2{font-size:16px; margin-top:26px; color:#ff9bd2}
+    .badge{display:inline-block; padding:3px 8px; border:1px solid rgba(255,255,255,.25); margin-right:6px; font-size:12px}
+    .grid{display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:12px}
+    .card{padding:10px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.03)}
+
+    /* ====== 90s Flair ====== */
+    .blink{animation: bl 1.2s steps(2, start) infinite;}
+    @keyframes bl{50%{opacity:.2}}
+    .glitch{position:relative}
+    .glitch::after, .glitch::before{
+      content:attr(data-text); position:absolute; left:0; top:0; mix-blend-mode:screen; opacity:.7; pointer-events:none;
+    }
+    .glitch::before{transform:translate(1px,-1px); color:#0ff; filter:blur(.3px)}
+    .glitch::after{transform:translate(-1px,1px); color:#f0f; filter:blur(.3px)}
+    .blood{position:relative}
+    .blood::after{content:""; position:absolute; left:10px; top:100%; width:6px; height:26px; background:linear-gradient(var(--ink),transparent 80%); animation: drip 2.6s ease-in-out infinite;}
+    @keyframes drip{0%{height:0} 50%{height:26px} 100%{height:0}}
+
+    /* ====== LIVE RANK BOARD ====== */
+    .board{margin-top:10px; border:1px solid rgba(255,255,255,.22);}
+    .board .row{display:grid; grid-template-columns: 38px 1fr 90px 110px; gap:8px; padding:8px 10px; align-items:center; border-top:1px dashed rgba(255,255,255,.14)}
+    .board .row:nth-child(1){background:rgba(217,0,58,.12)}
+    .board .head{background:rgba(255,255,255,.06); font-weight:700; text-transform:uppercase; letter-spacing:.08em}
+    .chip{display:inline-block; font-size:11px; padding:2px 6px; border:1px solid rgba(255,255,255,.25)}
+    .delta.up{color:#42ffb3}
+    .delta.down{color:#ff6b8a}
+    .delta.same{color:#b9b6ff}
+
+    /* ====== FOOTER ====== */
+    footer{padding:10px; font-size:12px; text-align:center; color:#a8a5d9}
+
+    /* ====== VISITOR COUNTER (FAKE) ====== */
+    .counter{font-family: 'DS-Digital','VT323',monospace; letter-spacing:.2em; border:1px solid rgba(255,255,255,.2); display:inline-block; padding:4px 8px; background:rgba(0,0,0,.35)}
+
+    /* ====== MEDIA ====== */
+    @media (max-width: 860px){ .wrapper{grid-template-columns: 1fr} aside{position:relative; top:0} .grid{grid-template-columns: 1fr} }
+  </style>
+</head>
+<body>
+  <!-- ====== SPLASH (AGE / CONTENT DISCLAIMER) ====== -->
+  <section id="splash">
+    <div class="warning">
+      <div class="glitch" data-text="WARNING">WARNING</div>
+      <p style="margin:8px 0 0">이 사이트에는 강한 이미지/사운드가 포함될 수 있어요. 감광/발작 민감자는 <b>주의</b>하세요.</p>
+    </div>
+    <a class="enter" href="#" onclick="enterSite();return false">ENTER / 入場する</a>
+    <marquee behavior="alternate" scrollamount="3" width="320"><span class="blink">✟ private shrine of yeonhwa ✟</span></marquee>
+    <audio id="bgm" loop preload="auto">
+      <!-- 교체: assets/bgm.mp3 업로드 후 src 지정 -->
+      <source src="assets/bgm.mp3" type="audio/mpeg">
+    </audio>
+  </section>
+
+  <!-- ====== SITE ====== -->
+  <div id="site" style="display:none">
+    <div class="ticker"><span>WELCOME / ようこそ — 夢は血潮、心は海。— 連花の私設庭園 — LINKS BELOW —</span></div>
+
+    <div class="wrapper">
+      <aside class="panel">
+        <img class="pfp" src="assets/pfp.jpg" alt="pfp" />
+        <div style="margin-top:10px; font-size:12px; color:#b9b6ff">YEONHWA / 連花</div>
+        <div class="status">status: <span class="blink">online</span></div>
+        <nav class="nav">
+          <a href="#diary">✑ DIARY</a>
+          <a href="#gallery">☠ GALLERY</a>
+          <a href="#shrines">† SHRINES</a>
+          <a href="#links">∞ WEBRING</a>
+          <a href="#guest">✉ GUESTBOOK</a>
+        </nav>
+        <div style="margin-top:8px">
+          <div class="badge">KR/EN/ZH</div>
+          <div class="badge">LoL / VTuber</div>
+          <div class="badge blood">occult</div>
+        </div>
+      </aside>
+
+      <main>
+        <h1 class="glitch" data-text="凶夢庭園">凶夢庭園</h1>
+        <p>여긴 내 작은 정원. 반짝이는 잔상, 잔혹한 사탕, 그리고 픽셀의 피.</p>
+
+        <h2 id="diary">DIARY // 断章</h2>
+        <div class="grid">
+          <div class="card"><b>2025-10-06</b><br/> 첫 입장. 오늘의 키워드: <i>潮騒 / tinnitus of the sea</i>.</div>
+          <div class="card"><b>2025-10-03</b><br/> 실험적 페이지프레임 준비. 커서 교체 OK.</div>
+        </div>
+
+        <h2 id="gallery">GALLERY // 異形標本</h2>
+        <div class="grid">
+          <div class="card"><img src="assets/gif_01.gif" alt="specimen" style="width:100%" onerror="this.outerHTML=statusBadge('gif_01.gif', false)"></div>
+          <div class="card"><img src="assets/gif_02.gif" alt="specimen" style="width:100%" onerror="this.outerHTML=statusBadge('gif_02.gif', false)"></div>
+        </div>
+
+        <h2 id="assets">ASSETS // PREVIEW</h2>
+        <div class="card previewer">
+          <div>
+            <span id="st-pfp" class="stat">pfp.jpg: <b>checking…</b></span>
+            <span id="st-tile" class="stat">tile_skull.gif: <b>checking…</b></span>
+            <span id="st-cursor" class="stat">cursor_dagger.png: <b>checking…</b></span>
+          </div>
+          <div class="drop" id="drop">
+            여기로 이미지를 드래그하거나, 아래에서 파일을 선택하면 미리보기로 보여줄게.
+          </div>
+          <input id="filepick" type="file" multiple accept="image/*,audio/*" style="margin-top:10px"/>
+          <div class="thumbs" id="thumbs"></div>
+          <div style="font-size:12px; opacity:.8; margin-top:8px">※ 저장은 네가 직접 파일명을 맞춰서 <code>assets/</code> 폴더에 넣어줘야 해. 이름은 <code>pfp.jpg</code>, <code>gif_01.gif</code>처럼 코드에 맞추면 자동 표시돼.</div>
+        </div>
+
+        <h2 id="shrines">SHRINES // 小祠</h2>>SHRINES // 小祠</h2>
+        <div class="grid">
+          <div class="card">NPC: ORCA / JONAH — 강박적 질서의 파도.</div>
+          <div class="card">NPC: CROW / JOSEPH — 푸른 화염의 까마귀.</div>
+        </div>
+
+        <h2 id="links">WEBRING // 相互リンク</h2>
+        <p>
+          <a href="#">[ Button 88x31 ]</a>
+          <a href="#">[ Friend's Lair ]</a>
+          <a href="#">[ Dead Site Mirror ]</a>
+        </p>
+
+        <h2 id="guest">GUESTBOOK // 足跡</h2>
+        <form class="card" onsubmit="fakePost(event)">
+          <label>name</label><br/>
+          <input required style="width:100%; margin:6px 0"/>
+          <label>message</label><br/>
+          <textarea required style="width:100%; height:80px; margin:6px 0"></textarea>
+          <button>leave blood</button>
+          <div id="guest-ok" style="display:none; margin-top:6px; color:#8cffd0">thanks. it stains.</div>
+        </form>
+
+        <p style="margin-top:24px">visitors <span class="counter" id="counter">000123</span></p>
+
+        <h2 id="rank">2025 RANK // LIVE</h2>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+            <div>
+              <span class="badge">auto-refresh</span>
+              <span class="badge">source: <code>assets/ranking.json</code></span>
+            </div>
+            <button type="button" onclick="loadRank()">↻ refresh</button>
+          </div>
+          <div id="rankboard" class="board" style="margin-top:8px">
+            <div class="row head"><div>#</div><div>name</div><div>score</div><div>Δ (since last)</div></div>
+            <!-- rows are injected by JS -->
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <footer>© 連花 YEONHWA — the ocean remembers.
+      <div style="opacity:.7">hosted on the edge of sleep</div>
+    </footer>
+  </div>
+
+  <script>
+    // Minimal JS for splash and toys
+    function enterSite(){
+      document.getElementById('splash').style.display='none';
+      document.getElementById('site').style.display='block';
+      const bgm = document.getElementById('bgm');
+      // Autoplay policies differ; show play prompt if blocked
+      bgm.volume = 0.3;
+      const play = bgm.play();
+      if(play !== undefined){ play.catch(()=>{
+        const tip=document.createElement('div');
+        tip.textContent='▶ click anywhere to unmute music';
+        tip.style.position='fixed'; tip.style.bottom='14px'; tip.style.right='14px'; tip.style.padding='8px 10px'; tip.style.background='rgba(0,0,0,.6)'; tip.style.border='1px solid rgba(255,255,255,.25)';
+        tip.style.fontSize='12px'; tip.id='playtip';
+        document.body.appendChild(tip);
+        document.body.addEventListener('click', ()=>{ bgm.play(); tip.remove(); }, {once:true});
+      }); }
+      // bump fake counter
+      const c = document.getElementById('counter');
+      const n = (parseInt(c.textContent,10) || 0) + Math.floor(1+Math.random()*3);
+      c.textContent = String(n).padStart(6,'0');
+    }
+    function fakePost(e){
+      e.preventDefault();
+      document.getElementById('guest-ok').style.display='block';
+    }
+    // ====== ASSET PREVIEW HELPERS ======
+  function statusBadge(name, ok){
+    const s = `<div class="stat ${ok? 'ok':'no'}">${name}: <b>${ok? 'ok':'missing'}</b></div>`;
+    return s;
+  }
+  async function checkAsset(src, elId){
+    try{
+      const res = await fetch(src + '?t=' + Date.now(), { method:'GET' });
+      const ok = res.ok && (res.headers.get('content-type')||'').includes('image');
+      document.getElementById(elId).outerHTML = statusBadge(src.split('/').pop(), ok);
+    }catch{
+      document.getElementById(elId).outerHTML = statusBadge(src.split('/').pop(), false);
+    }
+  }
+  function setupPreviewer(){
+    const drop = document.getElementById('drop');
+    const inp = document.getElementById('filepick');
+    const thumbs = document.getElementById('thumbs');
+    function render(files){
+      thumbs.innerHTML = '';
+      [...files].forEach(f=>{
+        const url = URL.createObjectURL(f);
+        const box = document.createElement('div');
+        box.className='thumb';
+        if(f.type.startsWith('image/')){
+          box.innerHTML = `<img src="${url}"><div class="cap">${f.name} (${Math.round(f.size/1024)} KB)</div>`;
+        }else if(f.type.startsWith('audio/')){
+          box.innerHTML = `<audio controls src="${url}" style="width:100%"></audio><div class="cap">${f.name}</div>`;
+        }else{
+          box.innerHTML = `<div class="cap">${f.name}</div>`;
+        }
+        thumbs.appendChild(box);
+      });
+    }
+    ;['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{e.preventDefault(); e.stopPropagation(); drop.classList.add('drag');}));
+    ;['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{e.preventDefault(); e.stopPropagation(); drop.classList.remove('drag');}));
+    drop.addEventListener('drop', e=>{ render(e.dataTransfer.files); });
+    inp.addEventListener('change', e=>{ render(e.target.files); });
+
+    // initial required assets check
+    checkAsset('assets/pfp.jpg','st-pfp');
+    checkAsset('assets/tile_skull.gif','st-tile');
+    checkAsset('assets/cursor_dagger.png','st-cursor');
+  }
+
+  // run after ENTER
+  const _enterSiteOrig = enterSite;
+  enterSite = function(){ _enterSiteOrig(); setupPreviewer(); }
+
+  // ====== LIVE RANK WIDGET ======
+  const RANK_SRC = 'assets/ranking.json'; // swap to a published CSV/JSON URL later
+  let lastOrder = [];
+  async function loadRank(){
+    try{
+      const res = await fetch(RANK_SRC + '?t=' + Date.now());
+      const data = await res.json();
+      // expected shape: [{ name:"JINX", score: 999, id:"jinx" }, ...]
+      // sort by score desc if rank not precomputed
+      const rows = (data || []).slice().sort((a,b)=> (b.rank||b.score||0) - (a.rank||a.score||0));
+      const board = document.getElementById('rankboard');
+      if(!board) return;
+      // clear old
+      const keepHead = board.querySelector('.head');
+      board.innerHTML = '';
+      if(keepHead){ board.appendChild(keepHead); }
+      // build rows
+      rows.forEach((r, idx)=>{
+        const id = r.id || r.name;
+        const prevIdx = lastOrder.indexOf(id);
+        let deltaClass = 'same', deltaText = '—';
+        if(prevIdx !== -1){
+          if(prevIdx > idx){ deltaClass='up'; deltaText='▲ '+(prevIdx-idx); }
+          else if(prevIdx < idx){ deltaClass='down'; deltaText='▼ '+(idx-prevIdx); }
+        }
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<div>${(r.rank)|| (idx+1)}</div>
+                         <div>${r.name || '—'}</div>
+                         <div><span class="chip">${r.score ?? '—'}</span></div>
+                         <div class="delta ${deltaClass}">${deltaText}</div>`;
+        board.appendChild(row);
+      });
+      lastOrder = rows.map(r=> r.id || r.name);
+    }catch(err){
+      console.warn('rank load failed', err);
+    }
+  }
+  setInterval(loadRank, 30000);
+  loadRank();
+</script>
+</body>
+</html>
